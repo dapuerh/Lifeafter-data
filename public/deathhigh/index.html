@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>明日之後 · 輻射高校全服排行查詢系統</title>
+  <meta name="description" content="明日之後（LifeAfter）輻射高校全服排行榜線上查詢系統：支援跨賽季玩家名字查詢、樓層範圍排行與各伺服器樓層達標人數統計分析。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e5a93b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z'/%3E%3Cpath d='M12 8v5'/%3E%3Ccircle cx='12' cy='16' r='1' fill='%23e5a93b'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部導覽與資料概況 -->
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-block">
+          <div class="brand-emblem" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z" />
+              <path d="M12 8v5" />
+              <circle cx="12" cy="16" r="0.8" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="site-title">明日之後 · 輻射高校全服排行查詢系統</h1>
+            <p class="site-subtitle">RADIATION HIGH · GLOBAL RANKING ARCHIVE</p>
+          </div>
+        </div>
+
+        <div class="meta-strip" id="meta-strip" aria-live="polite">
+          <div class="meta-item">
+            <span class="meta-label">收錄賽季</span>
+            <strong class="meta-value mono" id="meta-seasons">--</strong>
+          </div>
+          <div class="meta-divider" aria-hidden="true"></div>
+          <div class="meta-item">
+            <span class="meta-label">累計紀錄</span>
+            <strong class="meta-value mono" id="meta-total">--</strong>
+          </div>
+          <div class="meta-divider" aria-hidden="true"></div>
+          <div class="meta-item">
+            <span class="meta-label">資料更新</span>
+            <strong class="meta-value mono" id="meta-updated">載入中...</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 三大查詢分頁導覽 -->
+      <nav class="tab-nav" role="tablist" aria-label="查詢功能切換">
+        <div class="tab-nav-inner">
+          <button
+            type="button"
+            class="tab-btn active"
+            id="tab-player"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-player"
+            data-tab="player"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+            <span>玩家名字查詢</span>
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            id="tab-floor"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-floor"
+            data-tab="floor"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 20h18" />
+              <path d="M6 16h12" />
+              <path d="M9 12h9" />
+              <path d="M12 8h6" />
+              <path d="M15 4h3" />
+            </svg>
+            <span>樓層範圍查詢</span>
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            id="tab-stats"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-stats"
+            data-tab="stats"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 20h16" />
+              <rect x="6" y="10" width="3" height="10" rx="0.5" />
+              <rect x="11" y="5" width="3" height="15" rx="0.5" />
+              <rect x="16" y="13" width="3" height="7" rx="0.5" />
+            </svg>
+            <span>樓層達標人數統計</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- 全域載入與錯誤提示列 -->
+    <div class="status-banner hidden" id="loading-banner" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="loading-text">正在載入賽季資料...</span>
+    </div>
+
+    <div class="status-banner status-error hidden" id="error-banner" role="alert">
+      <span id="error-text"></span>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="main-content">
+      <!-- 空資料狀態（當 raw_data/ 尚未上傳任何資料時顯示） -->
+      <section class="empty-system-state hidden" id="empty-system-state">
+        <h2>尚未偵測到賽季排行資料</h2>
+        <p>
+          請將輻射高校的 <code>.xlsx</code> 或 <code>.csv</code> 原始檔案上傳至專案的
+          <code>raw_data/</code> 資料夾，GitHub Actions 將自動轉檔並更新網站。
+        </p>
+      </section>
+
+      <!-- ============================================================
+           功能 1：玩家名字查詢
+      ============================================================ -->
+      <section class="tab-panel active" id="panel-player" role="tabpanel" aria-labelledby="tab-player">
+        <div class="control-panel">
+          <form class="filter-grid player-filter-grid" id="player-search-form" autocomplete="off">
+            <!-- 關鍵字與模式 -->
+            <div class="field-group field-keyword">
+              <label for="player-keyword">玩家名字</label>
+              <div class="input-with-clear">
+                <input
+                  type="text"
+                  id="player-keyword"
+                  placeholder="輸入玩家關鍵字（留空顯示全部）"
+                  spellcheck="false"
+                />
+                <button type="button" class="clear-btn hidden" id="player-keyword-clear" aria-label="清除關鍵字">&times;</button>
+              </div>
+            </div>
+
+            <div class="field-group field-mode">
+              <label>搜尋模式</label>
+              <div class="segmented-control" role="radiogroup" aria-label="搜尋模式">
+                <button type="button" class="seg-btn active" id="mode-contains" data-mode="contains" aria-pressed="true">
+                  包含關鍵字
+                </button>
+                <button type="button" class="seg-btn" id="mode-exact" data-mode="exact" aria-pressed="false">
+                  完全相符
+                </button>
+              </div>
+            </div>
+
+            <!-- 賽季範圍 -->
+            <div class="field-group field-season-range">
+              <div class="label-row">
+                <label for="player-season-from">賽季範圍</label>
+                <div class="inline-actions">
+                  <button type="button" class="link-btn" id="btn-player-all-seasons">一鍵全選</button>
+                  <button type="button" class="link-btn" id="btn-player-latest-season">僅最新季</button>
+                </div>
+              </div>
+              <div class="range-pair">
+                <select id="player-season-from" aria-label="起始賽季"></select>
+                <span class="range-sep">～</span>
+                <select id="player-season-to" aria-label="結束賽季"></select>
+              </div>
+            </div>
+
+            <!-- 伺服器篩選 -->
+            <div class="field-group">
+              <label for="player-server">伺服器</label>
+              <select id="player-server">
+                <option value="">全部伺服器</option>
+              </select>
+            </div>
+
+            <!-- 段位篩選 -->
+            <div class="field-group">
+              <label for="player-tier">段位</label>
+              <select id="player-tier">
+                <option value="">全部段位</option>
+              </select>
+            </div>
+
+            <!-- 動作按鈕 -->
+            <div class="field-group field-actions">
+              <label class="sr-only">執行操作</label>
+              <div class="action-buttons">
+                <button type="submit" class="btn btn-primary" id="btn-player-search">查詢</button>
+                <button type="button" class="btn btn-secondary" id="btn-player-reset">重設</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- 查詢結果工具列 -->
+        <div class="result-toolbar">
+          <div class="result-summary" id="player-summary">
+            符合條件：<strong class="mono">0</strong> 筆
+          </div>
+          <div class="toolbar-right">
+            <label class="page-size-label">
+              每頁顯示
+              <select id="player-page-size">
+                <option value="50">50 筆</option>
+                <option value="100" selected>100 筆</option>
+                <option value="200">200 筆</option>
+                <option value="500">500 筆</option>
+              </select>
+            </label>
+            <button type="button" class="btn btn-outline" id="btn-player-export" disabled>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>匯出 CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 結果資料表 -->
+        <div class="table-container">
+          <table class="data-table" id="player-table">
+            <thead>
+              <tr>
+                <th class="col-seq">序號</th>
+                <th class="sortable" data-sort="season">賽季 <span class="sort-icon"></span></th>
+                <th class="sortable" data-sort="srv">伺服器 <span class="sort-icon"></span></th>
+                <th class="sortable num-col" data-sort="localRank">區內名次 <span class="sort-icon"></span></th>
+                <th class="sortable" data-sort="tier">段位 <span class="sort-icon"></span></th>
+                <th class="sortable num-col" data-sort="rank">名次 <span class="sort-icon"></span></th>
+                <th class="sortable" data-sort="name">玩家名字 <span class="sort-icon"></span></th>
+                <th class="sortable num-col" data-sort="floor">樓層 <span class="sort-icon"></span></th>
+                <th class="sortable num-col" data-sort="sec">通關時間 <span class="sort-icon"></span></th>
+              </tr>
+            </thead>
+            <tbody id="player-tbody">
+              <tr>
+                <td colspan="9" class="table-empty">請輸入查詢條件或點擊「查詢」</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 分頁控制列 -->
+        <div class="pagination-bar" id="player-pagination"></div>
+      </section>
+
+      <!-- ============================================================
+           功能 2：樓層範圍查詢
+      ============================================================ -->
+      <section class="tab-panel" id="panel-floor" role="tabpanel" aria-labelledby="tab-floor">
+        <div class="control-panel">
+          <form class="filter-grid floor-filter-grid" id="floor-search-form" autocomplete="off">
+            <div class="field-group">
+              <label for="floor-season">賽季</label>
+              <select id="floor-season"></select>
+            </div>
+
+            <div class="field-group field-floor-range">
+              <div class="label-row">
+                <label for="floor-min">樓層範圍</label>
+                <div class="inline-actions" id="floor-quick-presets">
+                  <button type="button" class="link-btn" data-preset="top5">前 5 層</button>
+                  <button type="button" class="link-btn" data-preset="top10">前 10 層</button>
+                  <button type="button" class="link-btn" data-preset="all">全樓層</button>
+                </div>
+              </div>
+              <div class="range-pair">
+                <input type="number" id="floor-min" min="1" step="1" placeholder="最低樓層" aria-label="最低樓層" />
+                <span class="range-sep">～</span>
+                <input type="number" id="floor-max" min="1" step="1" placeholder="最高樓層" aria-label="最高樓層" />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="floor-server">伺服器</label>
+              <select id="floor-server">
+                <option value="">全部伺服器</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="floor-tier">段位</label>
+              <select id="floor-tier">
+                <option value="">全部段位</option>
+              </select>
+            </div>
+
+            <div class="field-group field-actions">
+              <label class="sr-only">執行查詢</label>
+              <div class="action-buttons">
+                <button type="submit" class="btn btn-primary" id="btn-floor-search">查詢</button>
+                <button type="button" class="btn btn-secondary" id="btn-floor-reset">重設</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="result-toolbar">
+          <div class="result-summary" id="floor-summary">
+            符合條件：<strong class="mono">0</strong> 筆
+          </div>
+          <div class="toolbar-right">
+            <label class="page-size-label">
+              每頁顯示
+              <select id="floor-page-size">
+                <option value="50">50 筆</option>
+                <option value="100" selected>100 筆</option>
+                <option value="200">200 筆</option>
+                <option value="500">500 筆</option>
+              </select>
+            </label>
+            <button type="button" class="btn btn-outline" id="btn-floor-export" disabled>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>匯出 CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table" id="floor-table">
+            <thead>
+              <tr>
+                <th class="col-seq">序號</th>
+                <th class="sortable" data-sort="season">賽季 <span class="sort-icon"></span></th>
+                <th class="sortable" data-sort="srv">伺服器 <span class="sort-icon"></span></th>
+                <th class="sortable num-col" data-sort="localRank">區內名次 <span class="sort-icon"></span></th>
+                <th class="sortable" data-sort="tier">段位 <span class="sort-icon"></span></th>
+                <th class="sortable num-col" data-sort="rank">名次 <span class="sort-icon"></span></th>
+                <th class="sortable" data-sort="name">玩家名字 <span class="sort-icon"></span></th>
+                <th class="sortable num-col" data-sort="floor">樓層 <span class="sort-icon"></span></th>
+                <th class="sortable num-col" data-sort="sec">通關時間 <span class="sort-icon"></span></th>
+              </tr>
+            </thead>
+            <tbody id="floor-tbody">
+              <tr>
+                <td colspan="9" class="table-empty">載入中...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar" id="floor-pagination"></div>
+      </section>
+
+      <!-- ============================================================
+           功能 3：樓層達標人數統計
+      ============================================================ -->
+      <section class="tab-panel" id="panel-stats" role="tabpanel" aria-labelledby="tab-stats">
+        <div class="control-panel">
+          <div class="stats-controls">
+            <div class="field-group stats-season-field">
+              <label for="stats-season">統計賽季</label>
+              <select id="stats-season"></select>
+            </div>
+
+            <div class="field-group stats-floor-field">
+              <div class="label-row">
+                <label for="stats-floor-input">目標達標樓層（大於等於）</label>
+                <span class="range-hint mono" id="stats-floor-bounds">範圍：-- ～ -- 層</span>
+              </div>
+              <div class="slider-control-row">
+                <div class="stepper-group">
+                  <button type="button" class="step-btn" data-step="-5" title="減 5 層">-5</button>
+                  <button type="button" class="step-btn" data-step="-1" title="減 1 層">-1</button>
+                  <div class="floor-input-wrap">
+                    <span class="prefix-ge">&ge;</span>
+                    <input type="number" id="stats-floor-input" min="1" step="1" aria-label="目標樓層" />
+                    <span class="suffix-unit">層</span>
+                  </div>
+                  <button type="button" class="step-btn" data-step="1" title="加 1 層">+1</button>
+                  <button type="button" class="step-btn" data-step="5" title="加 5 層">+5</button>
+                </div>
+                <input
+                  type="range"
+                  id="stats-floor-slider"
+                  class="floor-slider"
+                  min="1"
+                  max="350"
+                  value="300"
+                  aria-label="目標樓層滑桿"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 關鍵統計指標 -->
+        <div class="kpi-grid" aria-live="polite">
+          <div class="kpi-card kpi-primary">
+            <span class="kpi-label">全服達標總人數</span>
+            <strong class="kpi-value mono" id="kpi-qualified">--</strong>
+            <span class="kpi-sub" id="kpi-qualified-sub">樓層 &ge; -- 層</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">佔該季總人數比例</span>
+            <strong class="kpi-value mono" id="kpi-ratio">--</strong>
+            <span class="kpi-sub mono" id="kpi-ratio-sub">母體總計 -- 人</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">達標伺服器數</span>
+            <strong class="kpi-value mono" id="kpi-servers">--</strong>
+            <span class="kpi-sub" id="kpi-servers-sub">動態讀取當季伺服器</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">該季最高通關樓層</span>
+            <strong class="kpi-value mono" id="kpi-max-floor">--</strong>
+            <span class="kpi-sub" id="kpi-max-floor-sub">最高樓層達標人數 -- 人</span>
+          </div>
+        </div>
+
+        <!-- 伺服器分佈長條圖 -->
+        <div class="stats-section">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">各伺服器達標人數分佈圖</h2>
+              <p class="section-desc">點擊任一伺服器條列可直接跳轉至「樓層範圍查詢」查看該服達標名單</p>
+            </div>
+            <div class="section-actions">
+              <div class="segmented-control compact" role="radiogroup" aria-label="長條圖排序依據">
+                <button type="button" class="seg-btn active" id="chart-sort-count" data-chart-sort="count" aria-pressed="true">依達標人數</button>
+                <button type="button" class="seg-btn" id="chart-sort-rate" data-chart-sort="rate" aria-pressed="false">依該服達標率</button>
+              </div>
+              <button type="button" class="btn btn-outline" id="btn-stats-export" disabled>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>匯出統計 CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bar-chart" id="stats-bar-chart"></div>
+        </div>
+
+        <!-- 各伺服器明細表 -->
+        <div class="stats-section">
+          <div class="section-header">
+            <h2 class="section-title">各伺服器達標明細表</h2>
+            <span class="table-hint">完整列出當季所有伺服器（包含合服名稱與 0 人達標之伺服器）</span>
+          </div>
+          <div class="table-container">
+            <table class="data-table" id="stats-table">
+              <thead>
+                <tr>
+                  <th class="col-seq">排名</th>
+                  <th class="sortable" data-sort="server">伺服器名稱 <span class="sort-icon"></span></th>
+                  <th class="sortable num-col" data-sort="qualified">達標人數 <span class="sort-icon"></span></th>
+                  <th class="sortable num-col" data-sort="total">該服總人數 <span class="sort-icon"></span></th>
+                  <th class="sortable num-col" data-sort="rate">該服達標率 <span class="sort-icon"></span></th>
+                  <th class="sortable num-col" data-sort="share">佔全服達標比例 <span class="sort-icon"></span></th>
+                  <th class="num-col">名單</th>
+                </tr>
+              </thead>
+              <tbody id="stats-tbody">
+                <tr>
+                  <td colspan="7" class="table-empty">載入中...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span>明日之後 · 輻射高校全服排行查詢系統</span>
+        <span>純靜態前端引擎 · 按賽季動態載入與快取</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="js/dataService.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

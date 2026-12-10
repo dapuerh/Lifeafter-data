@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 由 GitHub Actions / build_data.py 自動產生的精簡 JSON（避免污染版控）
+public/deathhigh/data/*.json
+
+# Excel 暫存鎖定檔
+raw_data/~$*.xlsx
+~$*.xlsx
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
